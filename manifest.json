@@ -5,7 +5,7 @@
   "description": "Minimalistic virtual try-on experience",
   "permissions": ["activeTab", "storage", "scripting"],
   "host_permissions": ["https://generativelanguage.googleapis.com/*"],
-  "action": {
+  "action": { 
     "default_icon": {
       "16": "icons/icon16.png",
       "48": "icons/icon48.png",
