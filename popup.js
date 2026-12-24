@@ -20,6 +20,7 @@ function setupEventListeners() {
 
   document.getElementById("erase-btn").addEventListener("click", async () => {
     if (!confirm("Remove your photo, previous try-ons and selected item from this browser?")) return;
+    document.getElementById("provider-key").value = "";
     await chrome.storage.local.remove(["userPhoto","tryOnHistory","lastResult","lastProduct","isPanelOpen"]);
     location.reload();
   });
@@ -166,6 +167,7 @@ function handleRestart() {
 }
 
 function handleClose() {
+  document.getElementById("provider-key").value = "";
   chrome.storage.local.set({ isPanelOpen: false }, () => {
     chrome.runtime.sendMessage({ action: "closeSidePanel" });
   });
@@ -182,6 +184,11 @@ function updateTryOnButton() {
 
 async function handleTryOn() {
   if (document.getElementById("try-on-btn").disabled) return;
+  if (CONFIG.GOOGLE_GEMINI_API_KEY.length < 20) {
+    document.getElementById("provider-key").focus();
+    alert("Enter your Gemini key in the panel to use Try On.");
+    return;
+  }
   if (!confirm("Send your saved photo and this product image to Google Gemini for this try-on? One automatic retry may be used.")) return;
   showLoadingState();
 
@@ -257,7 +264,7 @@ async function imagePart(url) {
 async function callGeminiAPI(product, userPhoto, isRetry) {
   try {
     if (!CONFIG.GOOGLE_GEMINI_API_KEY || CONFIG.GOOGLE_GEMINI_API_KEY.startsWith("YOUR_") || CONFIG.GOOGLE_GEMINI_API_KEY.length < 20) {
-      throw new Error("Invalid API key in configuration.");
+      throw new Error("Check the Gemini key for this session.");
     }
     const [productPart, userPart] = await Promise.all([
       imagePart(product.image),

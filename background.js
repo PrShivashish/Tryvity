@@ -1,11 +1,11 @@
 // Background service worker for the extension
 
-console.log("Drape background service worker initialized");
+console.log("Tryvity background service worker initialized");
 
 // Listen for messages from content script and popup
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   if (request.action === "productClicked") {
-    console.log("Product clicked:", request.product);
+
 
     // Store the product information
     chrome.storage.local.set({

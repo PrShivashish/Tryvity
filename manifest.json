@@ -1,11 +1,17 @@
 {
   "manifest_version": 3,
   "name": "Tryvity",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Minimalistic virtual try-on experience",
-  "permissions": ["activeTab", "storage", "scripting"],
-  "host_permissions": ["https://generativelanguage.googleapis.com/*"],
-  "action": { 
+  "permissions": [
+    "activeTab",
+    "storage",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://generativelanguage.googleapis.com/*"
+  ],
+  "action": {
     "default_icon": {
       "16": "icons/icon16.png",
       "48": "icons/icon48.png",
@@ -14,8 +20,18 @@
   },
   "content_scripts": [
     {
-      "matches": ["*://*.amazon.com/*", "*://*.amazon.in/*", "*://*.flipkart.com/*", "*://*.myntra.com/*", "*://*.ajio.com/*", "*://*.zara.com/*", "*://*.hm.com/*", "*://*/*"],
-      "js": ["content.js"],
+      "matches": [
+        "https://*.amazon.com/*",
+        "https://*.amazon.in/*",
+        "https://*.flipkart.com/*",
+        "https://*.myntra.com/*",
+        "https://*.ajio.com/*",
+        "https://*.zara.com/*",
+        "https://*.hm.com/*"
+      ],
+      "js": [
+        "content.js"
+      ],
       "run_at": "document_idle"
     }
   ],
@@ -29,8 +45,18 @@
   },
   "web_accessible_resources": [
     {
-      "resources": ["user.png", "popup.html", "popup.css", "popup.js", "config.js"],
-      "matches": ["<all_urls>"]
+      "resources": [
+        "popup.html"
+      ],
+      "matches": [
+        "https://*.amazon.com/*",
+        "https://*.amazon.in/*",
+        "https://*.flipkart.com/*",
+        "https://*.myntra.com/*",
+        "https://*.ajio.com/*",
+        "https://*.zara.com/*",
+        "https://*.hm.com/*"
+      ]
     }
   ]
 }

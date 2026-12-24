@@ -87,12 +87,15 @@
       </div>
 
       <footer>
+        <label for="provider-key">Your Gemini API key</label>
+        <input id="provider-key" type="password" autocomplete="off" spellcheck="false"
+               aria-describedby="key-note" placeholder="Required for Try On" />
+        <p id="key-note">Used only for this session. Closing the panel clears it.</p>
         <button id="erase-btn" type="button">Clear saved photos and history</button>
-        <p class="version">v1.0.0</p>
+        <p class="version">v1.1.0</p>
       </footer>
     </div>
 
-    <script src="config.local.js"></script>
     <script src="config.js"></script>
     <script src="popup.js"></script>
   </body>
