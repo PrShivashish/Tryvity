@@ -1,0 +1,6 @@
+{
+  "name": "tryvity-popup-tests",
+  "private": true,
+  "scripts": {"test": "playwright test tests/popup.spec.js"},
+  "devDependencies": {"@playwright/test": "1.55.1"}
+}

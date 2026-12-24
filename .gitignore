@@ -27,3 +27,8 @@ Thumbs.db
 config.local.js
 *.local.js
 
+
+node_modules/
+test-results/
+playwright-report/
+config.local.js

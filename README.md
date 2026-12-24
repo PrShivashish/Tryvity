@@ -10,6 +10,16 @@
 
 **Next-Generation AI-Powered Virtual Try-On Chrome Extension**
 
+## Photo handling
+
+The popup checks image content before saving, asks before sending photos to Gemini and includes a way to clear saved try-on data. Use sample images that you have permission to process. Removing local data cannot remove a request already sent to a provider.
+
+Run `npm ci`, `npx playwright install chromium` and `npm test`. The Playwright suite runs the popup in Chromium with extension storage simulated. It covers invalid image content and deletion while preserving unrelated preferences.
+
+**Before a wider release**
+
+Verify the installed extension, permissions and real image generation. Keep shared provider credentials out of distributed extension packages.
+
 ## 🛠️ Technology Stack
 
 <div align="center">

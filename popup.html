@@ -30,9 +30,9 @@
             <div class="upload-area" id="upload-area">
               <div class="upload-icon">+</div>
               <p>Upload your photo</p>
-              <small>Click to select an image</small>
+              <small>Stored locally. Sent to Gemini only after confirmation.</small>
             </div>
-            <input type="file" id="photo-input" accept="image/*" style="display: none" />
+            <input type="file" id="photo-input" accept="image/jpeg,image/png,image/webp" style="display: none" />
             <button id="continue-btn" class="continue-button" style="display: none">Continue</button>
           </div>
         </div>
@@ -87,6 +87,7 @@
       </div>
 
       <footer>
+        <button id="erase-btn" type="button">Clear saved photos and history</button>
         <p class="version">v1.0.0</p>
       </footer>
     </div>

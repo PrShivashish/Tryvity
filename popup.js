@@ -18,6 +18,12 @@ function setupEventListeners() {
   const continueBtn = document.getElementById("continue-btn");
   continueBtn?.addEventListener("click", handleContinue);
 
+  document.getElementById("erase-btn").addEventListener("click", async () => {
+    if (!confirm("Remove your photo, previous try-ons and selected item from this browser?")) return;
+    await chrome.storage.local.remove(["userPhoto","tryOnHistory","lastResult","lastProduct","isPanelOpen"]);
+    location.reload();
+  });
+
   const restartBtn = document.getElementById("restart-btn");
   restartBtn?.addEventListener("click", handleRestart);
 
@@ -65,7 +71,7 @@ function displayProduct(product) {
   if (productImage && product.image) {
     productImage.src = product.image;
     productImage.style.display = "block";
-    productImage.onerror = () => (this.style.display = "none");
+    productImage.onerror = () => (productImage.style.display = "none");
   } else if (productImage) {
     productImage.style.display = "none";
   }
@@ -90,18 +96,33 @@ function showNoProductSelected() {
   document.getElementById("result-actions").style.display = "none";
 }
 
-function handlePhotoUpload(event) {
+async function handlePhotoUpload(event) {
   const file = event.target.files[0];
   if (!file) return;
 
-  if (!file.type.startsWith("image/")) return alert("Please select an image file.");
-  if (file.size > 5 * 1024 * 1024) return alert("Image size must be less than 5MB.");
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
+      !file.size || file.size > 5 * 1024 * 1024) {
+    event.target.value = "";
+    return alert("Select a JPEG, PNG or WebP photo up to 5 MB.");
+  }
+  try {
+    const bitmap = await createImageBitmap(file);
+    const pixels = bitmap.width * bitmap.height;
+    bitmap.close();
+    if (pixels > 25000000) throw new Error();
+  } catch {
+    event.target.value = "";
+    return alert("Choose a valid image up to 25 megapixels.");
+  }
 
   const reader = new FileReader();
   reader.onload = (e) => {
     const photoData = { data: e.target.result, name: file.name, type: file.type };
     chrome.storage.local.set({ userPhoto: photoData }, () => {
-      displayUploadedPhoto(photoData);
+      if (chrome.runtime.lastError) {
+      return alert("Could not save this photo. Clear previous try-ons or use a smaller image.");
+    }
+    displayUploadedPhoto(photoData);
       updateTryOnButton();
     });
   };
@@ -161,6 +182,7 @@ function updateTryOnButton() {
 
 async function handleTryOn() {
   if (document.getElementById("try-on-btn").disabled) return;
+  if (!confirm("Send your saved photo and this product image to Google Gemini for this try-on? One automatic retry may be used.")) return;
   showLoadingState();
 
   try {
@@ -215,55 +237,31 @@ function showError(message) {
   alert(message);
 }
 
-async function uploadFileToGemini(imageUrl, type) {
-    console.log(`📤 Uploading ${type} to Gemini File API...`);
-    try {
-        const imageResponse = await fetch(imageUrl);
-        if (!imageResponse.ok) throw new Error(`Failed to fetch ${type} image: ${imageResponse.status}`);
-        
-        const imageBlob = await imageResponse.blob();
-        const formData = new FormData();
-        formData.append("file", imageBlob);
-
-        const uploadUrl = `https://generativelanguage.googleapis.com/upload/v1beta/files?key=${CONFIG.GOOGLE_GEMINI_API_KEY}`;
-        const uploadResponse = await fetch(uploadUrl, { method: "POST", body: formData });
-
-        if (!uploadResponse.ok) {
-            const errorText = await uploadResponse.text();
-            throw new Error(`Uploading ${type} failed: ${uploadResponse.status} - ${errorText}`);
-        }
-
-        const { file } = await uploadResponse.json();
-        console.log(`✅ ${type} uploaded successfully, waiting for processing...`);
-        
-        for (let i = 0; i < 10; i++) {
-            await new Promise(resolve => setTimeout(resolve, 1500));
-            const checkUrl = `https://generativelanguage.googleapis.com/v1beta/${file.name}?key=${CONFIG.GOOGLE_GEMINI_API_KEY}`;
-            const stateResponse = await fetch(checkUrl);
-            if(stateResponse.ok) {
-                const { state } = await stateResponse.json();
-                if (state === "ACTIVE") {
-                    console.log(`✅ ${type} is ACTIVE.`);
-                    return file.uri;
-                }
-            }
-        }
-        throw new Error(`${type} file did not become active in time.`);
-
-    } catch (error) {
-        console.error(`💥 ${type} upload error:`, error);
-        throw error;
-    }
+async function imagePart(url) {
+  const response = await fetch(url, {signal: AbortSignal.timeout(15000), credentials: "omit"});
+  if (!response.ok) throw new Error("Could not retrieve the image.");
+  const blob = await response.blob();
+  if (!["image/jpeg", "image/png", "image/webp"].includes(blob.type) ||
+      !blob.size || blob.size > 5 * 1024 * 1024) {
+    throw new Error("Use JPEG, PNG or WebP images up to 5 MB.");
+  }
+  const data = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result.split(",")[1]);
+    reader.onerror = () => reject(new Error("Image conversion failed."));
+    reader.readAsDataURL(blob);
+  });
+  return { inlineData: { mimeType: blob.type, data } };
 }
 
 async function callGeminiAPI(product, userPhoto, isRetry) {
   try {
-    if (!CONFIG.GOOGLE_GEMINI_API_KEY || CONFIG.GOOGLE_GEMINI_API_KEY.length < 20) {
+    if (!CONFIG.GOOGLE_GEMINI_API_KEY || CONFIG.GOOGLE_GEMINI_API_KEY.startsWith("YOUR_") || CONFIG.GOOGLE_GEMINI_API_KEY.length < 20) {
       throw new Error("Invalid API key in configuration.");
     }
-    const [productFileUri, userFileUri] = await Promise.all([
-      uploadFileToGemini(product.image, "Product"),
-      uploadFileToGemini(userPhoto.data, "User"),
+    const [productPart, userPart] = await Promise.all([
+      imagePart(product.image),
+      imagePart(userPhoto.data),
     ]);
 
     let prompt = `
@@ -302,20 +300,22 @@ async function callGeminiAPI(product, userPhoto, isRetry) {
     }
 
     const requestBody = {
-      contents: [{ parts: [ { text: prompt }, { fileData: { mimeType: "image/jpeg", fileUri: productFileUri } }, { fileData: { mimeType: "image/png", fileUri: userFileUri } } ] }],
-      generationConfig: { temperature: 0.4, topK: 40, topP: 0.95, maxOutputTokens: 8192 },
+      contents: [{ parts: [{ text: prompt }, productPart, userPart] }],
+      generationConfig: { responseModalities: ["TEXT","IMAGE"], temperature: 0.4, topK: 40, topP: 0.95, maxOutputTokens: 8192 },
     };
 
-    const apiUrl = `${CONFIG.GEMINI_API_URL}?key=${CONFIG.GOOGLE_GEMINI_API_KEY}`;
+    const apiUrl = new URL(CONFIG.GEMINI_API_URL);
+        if (apiUrl.origin !== "https://generativelanguage.googleapis.com") throw new Error("Unexpected provider URL.");
     const response = await fetch(apiUrl, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "x-goog-api-key": CONFIG.GOOGLE_GEMINI_API_KEY },
+            redirect: "error",
+            signal: AbortSignal.timeout(60000),
       body: JSON.stringify(requestBody),
     });
 
     if (!response.ok) {
-      const errorText = await response.text();
-      throw new Error(`API generation request failed: ${response.status} - ${errorText}`);
+      throw new Error("Generation failed (HTTP " + response.status + "). Check provider availability and quota.");
     }
 
     const data = await response.json();
