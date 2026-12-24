@@ -1,3 +1,21 @@
+<!-- project-guide -->
+# Tryvity · Garment preview extension
+
+[**Download release**](https://github.com/PrShivashish/Tryvity/releases/tag/v1.1.0) · [Browse source](https://github.com/PrShivashish/Tryvity/tree/main) · [Commit history](https://github.com/PrShivashish/Tryvity/commits/main/)
+
+Start with the Chromium release. Follow a garment selection from the page into the extension popup. The generated preview is an illustration, not a sizing guarantee.
+
+<details>
+<summary><strong>Follow the implementation</strong></summary>
+
+[manifest.json](./manifest.json) → [content.js](./content.js) → [popup.js](./popup.js) → [tests](./tests)
+
+</details>
+
+<!-- /project-guide -->
+
+---
+
 # Tryvity
 
 Tryvity is a Chrome extension for previewing a garment against a photo while browsing supported stores. The preview is a generated illustration. It cannot determine measurements, size or fit.
